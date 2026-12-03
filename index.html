@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visualization of Hoare Partitioning Algorithm</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Control Header -->
+    <header class="top-header">
+      <div class="title-row">
+        <h1 class="main-title">Visualization of Hoare&nbsp;&nbsp;Partitioning Algorithm</h1>
+        <button id="btn-exit" type="button" class="exit-btn" title="Exit application">
+          <span class="exit-icon" aria-hidden="true">
+            <span class="exit-dot"></span>
+          </span>
+          <span class="exit-text">Exit</span>
+        </button>
+      </div>
+
+      <div class="controls-row">
+        <!-- Data Type Radio Group -->
+        <fieldset class="control-group radio-group" aria-label="Data Type">
+          <legend class="group-label">Data Type</legend>
+          <label class="radio-option">
+            <input type="radio" name="dataType" value="strings" checked />
+            <span>Strings</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="dataType" value="integers" />
+            <span>Integers</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="dataType" value="decimals" />
+            <span>Decimals</span>
+          </label>
+        </fieldset>
+
+        <!-- Input Key & Action Buttons -->
+        <div class="input-actions-group">
+          <label for="input-key" class="input-label">Input Key</label>
+          <input
+            id="input-key"
+            type="text"
+            class="key-input"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Input Key"
+          />
+          <div class="button-bar">
+            <button id="btn-insert" type="button" class="action-btn btn-green">INSERT</button>
+            <button id="btn-delete" type="button" class="action-btn btn-green">DELETE</button>
+            <button id="btn-start" type="button" class="action-btn btn-red">START</button>
+            <button id="btn-reset" type="button" class="action-btn btn-green">RESET</button>
+            <button id="btn-clear" type="button" class="action-btn btn-green">CLEAR</button>
+          </div>
+        </div>
+
+        <!-- Visualization Speed Radio Group -->
+        <fieldset class="control-group radio-group" aria-label="Visualization Speed">
+          <legend class="group-label">Visualization Speed</legend>
+          <label class="radio-option">
+            <input type="radio" name="speed" value="slow" />
+            <span>Slow</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="speed" value="medium" checked />
+            <span>Medium</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="speed" value="fast" />
+            <span>Fast</span>
+          </label>
+        </fieldset>
+      </div>
+    </header>
+
+    <!-- Status Bar -->
+    <div id="status-bar" class="status-bar" role="status" aria-live="polite">
+      <span id="status-text">STATUS:</span>
+    </div>
+
+    <!-- Main Workspace Area -->
+    <main class="main-workspace">
+      <!-- Left Visualization Canvas -->
+      <section class="canvas-panel" aria-label="Array Visualization Canvas">
+        <div id="canvas-stage" class="canvas-stage">
+          <div id="array-grid" class="array-grid"></div>
+          <div id="swap-layer" class="swap-layer" aria-hidden="true"></div>
+
+          <!-- Pivot, Partition Summary & Pointer Badges -->
+          <div id="pointer-status-wrap" class="pointer-status-wrap hidden">
+            <div id="partition-summary" class="partition-summary hidden" aria-live="polite"></div>
+
+            <div id="pivot-badge" class="pivot-badge hidden">
+              <span class="pivot-label">Pivot x</span>
+              <span id="pivot-value" class="pivot-value"></span>
+            </div>
+
+            <table class="ij-table" aria-label="Pointer indices i and j">
+              <thead>
+                <tr>
+                  <th><i>i</i></th>
+                  <th><i>j</i></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td id="pointer-i-val">-</td>
+                  <td id="pointer-j-val">-</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Pseudocode & Input Array -->
+      <aside class="side-panel">
+        <!-- Hoare Partition Pseudocode -->
+        <section class="pseudocode-panel" aria-label="Hoare Partition Pseudocode">
+          <div class="pseudo-header">HOARE-PARTITION( A, p, q )</div>
+          <ol id="pseudocode-lines" class="pseudo-list">
+            <li data-line="1"><span class="ln">1.</span><span class="code">x ← A[p]</span></li>
+            <li data-line="2"><span class="ln">2.</span><span class="code">i ← p-1</span></li>
+            <li data-line="3"><span class="ln">3.</span><span class="code">j ← q+1</span></li>
+            <li data-line="4"><span class="ln">4.</span><span class="code">while(TRUE)</span></li>
+            <li data-line="5"><span class="ln">5.</span><span class="code indent-1">do repeat j ← j-1</span></li>
+            <li data-line="6"><span class="ln">6.</span><span class="code indent-2">until A[j] ≤ x</span></li>
+            <li data-line="7"><span class="ln">7.</span><span class="code indent-2">repeat i ← i+1</span></li>
+            <li data-line="8"><span class="ln">8.</span><span class="code indent-2">until A[i] ≥ x</span></li>
+            <li data-line="9"><span class="ln">9.</span><span class="code indent-2">if i &lt; j</span></li>
+            <li data-line="10"><span class="ln">10.</span><span class="code indent-3">then exchange A[i] ↔ A[j]</span></li>
+            <li data-line="11"><span class="ln">11.</span><span class="code indent-3">else return j</span></li>
+          </ol>
+        </section>
+
+        <!-- Input Array Log -->
+        <section class="input-array-panel" aria-label="Input Array List">
+          <div class="input-array-banner">
+            <div class="banner-stars">***********************</div>
+            <div class="banner-title">INPUT ARRAY</div>
+            <div class="banner-stars">***********************</div>
+          </div>
+          <div id="input-array-list" class="input-array-list"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Exit / Congratulations Screen -->
+  <div id="exit-overlay" class="exit-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+    <div class="exit-card">
+      <div class="exit-card-banner">Hoare Partitioning &amp; Sorting Visualizer</div>
+      <div class="exit-card-body">
+        <h2 id="exit-title">Congratulations!</h2>
+        <p class="exit-message">Congratulations! You have exited the visualization session.</p>
+        <p class="exit-prompt">Would you like to rejoin the session?</p>
+        <button id="btn-resume" type="button" class="action-btn btn-green exit-rejoin-btn">Rejoin Session</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
