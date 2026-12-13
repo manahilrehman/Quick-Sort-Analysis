@@ -86,6 +86,60 @@
     <main class="main-workspace">
       <!-- Left Visualization Canvas -->
       <section class="canvas-panel" aria-label="Array Visualization Canvas">
+        <!-- Dynamic Time Complexity Analysis Section -->
+        <section id="complexity-panel" class="complexity-panel" aria-label="Time Complexity Analysis">
+          <div class="complexity-header">
+            <div class="complexity-title-wrap">
+              <span class="complexity-title">Time Complexity Analysis</span>
+              <span id="complexity-pivot-tag" class="complexity-tag">Pivot: A[p] (First Element)</span>
+              <span id="complexity-case-tag" class="complexity-tag complexity-case-tag">Case: Empty</span>
+            </div>
+            <div id="complexity-result-badge" class="complexity-result-badge is-idle">
+              <span class="result-label">Time Complexity:</span>
+              <span id="complexity-result-value" class="result-value">—</span>
+            </div>
+          </div>
+
+          <div class="complexity-metrics-row">
+            <div class="metric-card">
+              <span class="metric-label">Input Size (n)</span>
+              <span id="metric-n" class="metric-value">0</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Comparisons</span>
+              <span id="metric-comparisons" class="metric-value">0</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Swaps</span>
+              <span id="metric-swaps" class="metric-value">0</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Step Ops</span>
+              <span id="metric-operations" class="metric-value">0</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Partitions</span>
+              <span id="metric-partitions" class="metric-value">0</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Max Depth</span>
+              <span id="metric-depth" class="metric-value">0</span>
+            </div>
+          </div>
+
+          <div class="complexity-footer-row">
+            <div class="theoretical-bounds" aria-label="Theoretical Big-O Complexity">
+              <span class="bounds-title">Theoretical Big-O:</span>
+              <span id="bound-best" class="bound-pill">Best: <b>O(n log n)</b></span>
+              <span id="bound-avg" class="bound-pill">Average: <b>O(n log n)</b></span>
+              <span id="bound-worst" class="bound-pill">Worst: <b>O(n&sup2;)</b></span>
+            </div>
+            <div id="complexity-step-detail" class="complexity-step-detail" aria-live="polite">
+              Enter keys and click START to trace step-by-step operations.
+            </div>
+          </div>
+        </section>
+
         <div id="canvas-stage" class="canvas-stage">
           <div id="array-grid" class="array-grid"></div>
           <div id="swap-layer" class="swap-layer" aria-hidden="true"></div>

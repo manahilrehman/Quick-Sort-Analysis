@@ -255,10 +255,175 @@ body {
 .canvas-panel {
   border: 1.5px solid #333333;
   background-color: #ffffe4;
-  padding: 16px 14px 18px 14px;
+  padding: 12px 14px 18px 14px;
   display: flex;
   flex-direction: column;
   min-height: 520px;
+}
+
+/* ==================== Time Complexity Panel ==================== */
+.complexity-panel {
+  background-color: #f6f8d4;
+  border: 1px solid #999966;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.complexity-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.complexity-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.complexity-title {
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: 15px;
+  font-weight: bold;
+  color: #8b1e0e;
+  margin-right: 2px;
+}
+
+.complexity-tag {
+  font-size: 11.5px;
+  font-weight: bold;
+  padding: 2px 7px;
+  border: 1px solid #8c9a5b;
+  background-color: #e6f4a2;
+  color: #111111;
+}
+
+.complexity-case-tag {
+  background-color: #ffffff;
+  border-color: #666666;
+}
+
+.complexity-result-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1.5px solid #222222;
+  font-size: 12.5px;
+  font-weight: bold;
+  background-color: #ffffff;
+  color: #111111;
+}
+
+.complexity-result-badge.is-optimal {
+  background-color: #d9ffd9;
+  border-color: #056608;
+  color: #044a06;
+}
+
+.complexity-result-badge.is-average {
+  background-color: #e3f0fb;
+  border-color: #2b5b84;
+  color: #173b5c;
+}
+
+.complexity-result-badge.is-worst {
+  background-color: #ffe2e2;
+  border-color: #c80000;
+  color: #8b0000;
+}
+
+.complexity-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.metric-card {
+  background-color: #fffff5;
+  border: 1px solid #b5b58a;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.metric-label {
+  font-size: 10.5px;
+  font-weight: bold;
+  color: #555533;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+}
+
+.metric-value {
+  font-size: 15px;
+  font-weight: bold;
+  color: #111111;
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.complexity-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-top: 4px;
+  border-top: 1px dashed #b5b58a;
+}
+
+.theoretical-bounds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+}
+
+.bounds-title {
+  font-weight: bold;
+  color: #2b5b84;
+}
+
+.bound-pill {
+  padding: 1px 6px;
+  border: 1px solid #999966;
+  background-color: #fcfce2;
+  color: #222222;
+}
+
+.bound-pill.is-matched-best {
+  background-color: #66ff66;
+  border-color: #056608;
+  color: #111111;
+}
+
+.bound-pill.is-matched-avg {
+  background-color: #cfe6fa;
+  border-color: #2b5b84;
+  color: #111111;
+}
+
+.bound-pill.is-matched-worst {
+  background-color: #ffcccc;
+  border-color: #c80000;
+  color: #111111;
+}
+
+.complexity-step-detail {
+  font-size: 11.5px;
+  font-weight: bold;
+  color: #333333;
+  font-family: "Courier New", Courier, monospace;
 }
 
 .canvas-stage {
@@ -787,5 +952,9 @@ body {
   .main-title {
     font-size: 18px;
     text-align: left;
+  }
+
+  .complexity-metrics-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
