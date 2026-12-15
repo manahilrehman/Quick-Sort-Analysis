@@ -16,8 +16,21 @@
   const speedRadios = Array.from(document.querySelectorAll('input[name="speed"]'));
 
   const statusTextEl = document.getElementById("status-text");
+  const sceneViewportEl = document.getElementById("scene-3d-viewport");
+  const sceneWorldEl = document.getElementById("scene-3d-world");
+  const btn3dOrbit = document.getElementById("btn-3d-orbit");
+  const btn3dIso = document.getElementById("btn-3d-iso");
+  const btn3dFront = document.getElementById("btn-3d-front");
+  const btn3dZoomOut = document.getElementById("btn-3d-zoom-out");
+  const btn3dZoomIn = document.getElementById("btn-3d-zoom-in");
+  const btn3dReset = document.getElementById("btn-3d-reset");
+  const array3DStageEl = document.getElementById("array-3d-stage");
   const arrayGridEl = document.getElementById("array-grid");
   const swapLayerEl = document.getElementById("swap-layer");
+  const tree3DSectionEl = document.getElementById("tree-3d-section");
+  const tree3DStageEl = document.getElementById("tree-3d-stage");
+  const tree3DLinesEl = document.getElementById("tree-3d-lines");
+  const tree3DNodesEl = document.getElementById("tree-3d-nodes");
   const pointerStatusWrapEl = document.getElementById("pointer-status-wrap");
   const partitionSummaryEl = document.getElementById("partition-summary");
   const pivotBadgeEl = document.getElementById("pivot-badge");
@@ -86,6 +99,21 @@
   let runStats = createEmptyRunStats();
   let runInputOrder = { key: "empty", label: "Empty" };
   let runProjectedStats = createEmptyRunStats();
+  let liveTreeRoot = null;
+
+  // ==================== 3D Camera & Interactive State ====================
+  const DEFAULT_3D = { rx: -10, ry: 12, zoom: 1 };
+  let sceneRx = DEFAULT_3D.rx;
+  let sceneRy = DEFAULT_3D.ry;
+  let sceneZoom = DEFAULT_3D.zoom;
+  let autoOrbitEnabled = true;
+  let isDraggingScene = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartRx = 0;
+  let dragStartRy = 0;
+  let orbitPhase = 0;
+  let orbitRafId = null;
 
   class CancelledError extends Error {
     constructor() {
@@ -300,6 +328,85 @@
     return cols;
   }
 
+  function applyScene3DTransform(rxOffset = 0, ryOffset = 0) {
+    if (!sceneWorldEl) return;
+    sceneWorldEl.style.setProperty("--scene-rx", `${(sceneRx + rxOffset).toFixed(2)}deg`);
+    sceneWorldEl.style.setProperty("--scene-ry", `${(sceneRy + ryOffset).toFixed(2)}deg`);
+    sceneWorldEl.style.setProperty("--scene-zoom", String(sceneZoom.toFixed(2)));
+  }
+
+  function startAutoOrbitLoop() {
+    if (typeof requestAnimationFrame !== "function" || orbitRafId !== null) return;
+    let lastTs = null;
+    const tick = (ts) => {
+      if (lastTs === null) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      if (autoOrbitEnabled && !isDraggingScene) {
+        orbitPhase += dt * 1.15;
+        const floatRx = Math.sin(orbitPhase * 0.85) * 4.5;
+        const floatRy = Math.cos(orbitPhase * 0.65) * 7.5;
+        applyScene3DTransform(floatRx, floatRy);
+      }
+      orbitRafId = requestAnimationFrame(tick);
+    };
+    orbitRafId = requestAnimationFrame(tick);
+  }
+
+  function setAutoOrbit(enabled) {
+    autoOrbitEnabled = enabled;
+    if (btn3dOrbit) {
+      btn3dOrbit.classList.toggle("is-active", enabled);
+      btn3dOrbit.setAttribute("aria-pressed", enabled ? "true" : "false");
+    }
+    if (sceneViewportEl) {
+      sceneViewportEl.classList.toggle("is-auto-orbit", enabled);
+    }
+    if (!enabled) {
+      applyScene3DTransform(0, 0);
+    }
+  }
+
+  function attachNode3DTouch(nodeEl, maxTilt = 20, popZ = 24) {
+    const updateTilt = (clientX, clientY) => {
+      const rect = nodeEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = ((clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((clientY - rect.top) / rect.height - 0.5) * 2;
+      const clampedX = Math.max(-1, Math.min(1, nx));
+      const clampedY = Math.max(-1, Math.min(1, ny));
+      nodeEl.classList.add("is-touched");
+      nodeEl.style.setProperty("--node-rx", `${(-clampedY * maxTilt).toFixed(1)}deg`);
+      nodeEl.style.setProperty("--node-ry", `${(clampedX * maxTilt).toFixed(1)}deg`);
+      nodeEl.style.setProperty("--node-tz", `${popZ}px`);
+      nodeEl.style.setProperty("--node-scale", "1.06");
+    };
+
+    const resetTilt = () => {
+      nodeEl.classList.remove("is-touched");
+      nodeEl.style.removeProperty("--node-rx");
+      nodeEl.style.removeProperty("--node-ry");
+      nodeEl.style.removeProperty("--node-tz");
+      nodeEl.style.removeProperty("--node-scale");
+    };
+
+    nodeEl.addEventListener("pointerenter", (e) => updateTilt(e.clientX, e.clientY));
+    nodeEl.addEventListener("pointermove", (e) => updateTilt(e.clientX, e.clientY));
+    nodeEl.addEventListener("pointerleave", resetTilt);
+    nodeEl.addEventListener("pointercancel", resetTilt);
+    nodeEl.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches && e.touches[0]) {
+          updateTilt(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      },
+      { passive: true }
+    );
+    nodeEl.addEventListener("touchend", resetTilt, { passive: true });
+  }
+
   function renderArrayGrid() {
     arrayGridEl.innerHTML = "";
     const n = workingItems.length;
@@ -328,6 +435,9 @@
 
       const cellBox = document.createElement("div");
       cellBox.className = "cell-box";
+      if (n === 1) {
+        cellBox.classList.add("is-single-node");
+      }
 
       const state = cellStates[zeroIdx];
       if (state === "left") cellBox.classList.add("is-left");
@@ -349,6 +459,9 @@
         cellBox.classList.add("is-swap-target", "is-swapping");
       }
 
+      const frontFace = document.createElement("div");
+      frontFace.className = "cell-face-front";
+
       const indexEl = document.createElement("div");
       indexEl.className = "cell-index";
       indexEl.textContent = `A[${oneIdx}]`;
@@ -358,8 +471,17 @@
       valueEl.textContent = item.raw;
       valueEl.title = `A[${oneIdx}] = ${item.raw}`;
 
-      cellBox.appendChild(indexEl);
-      cellBox.appendChild(valueEl);
+      frontFace.appendChild(indexEl);
+      frontFace.appendChild(valueEl);
+
+      ["back", "right", "left", "top", "bottom"].forEach((faceName) => {
+        const face = document.createElement("div");
+        face.className = `cell-face cell-face-${faceName}`;
+        cellBox.appendChild(face);
+      });
+
+      cellBox.appendChild(frontFace);
+      attachNode3DTouch(cellBox, 22, 26);
 
       slot.appendChild(cellBox);
       arrayGridEl.appendChild(slot);
@@ -422,7 +544,7 @@
   function detectInputOrder(items, type) {
     const n = items.length;
     if (n === 0) return { key: "empty", label: "Empty" };
-    if (n === 1) return { key: "single", label: "Single Element (n = 1)" };
+    if (n === 1) return { key: "single", label: "Single (n=1)" };
 
     let hasLess = false;
     let hasGreater = false;
@@ -433,10 +555,10 @@
       if (hasLess && hasGreater) break;
     }
 
-    if (!hasLess && !hasGreater) return { key: "equal", label: "All Equal" };
-    if (!hasGreater) return { key: "sorted", label: "Sorted (Ascending)" };
-    if (!hasLess) return { key: "reversed", label: "Reverse Sorted (Descending)" };
-    return { key: "mixed", label: "Unsorted / Mixed" };
+    if (!hasLess && !hasGreater) return { key: "equal", label: "Equal" };
+    if (!hasGreater) return { key: "sorted", label: "Sorted" };
+    if (!hasLess) return { key: "reversed", label: "Reverse Sorted" };
+    return { key: "mixed", label: "Mixed" };
   }
 
   function simulateHoareQuicksortStats(items, type) {
@@ -624,10 +746,8 @@
     const classification = classifyComplexityFromStats(n, inputOrder, evalStats);
 
     complexityPivotTagEl.textContent =
-      pivotDisplay !== null
-        ? `Pivot: A[p] (x = ${pivotDisplay})`
-        : "Pivot: A[p] (First Element)";
-    complexityCaseTagEl.textContent = `Case: ${inputOrder.label}`;
+      pivotDisplay !== null ? `Pivot: x = ${pivotDisplay}` : "Pivot: A[p]";
+    complexityCaseTagEl.textContent = `Input: ${inputOrder.label}`;
 
     complexityResultBadgeEl.className = `complexity-result-badge ${classification.badgeClass}`;
     complexityResultValueEl.textContent =
@@ -644,27 +764,229 @@
     boundAvgEl.classList.toggle("is-matched-avg", classification.matchedBound === "avg");
     boundWorstEl.classList.toggle("is-matched-worst", classification.matchedBound === "worst");
 
-    if (n === 0) {
-      complexityStepDetailEl.textContent =
-        "Enter keys and click START to trace step-by-step operations.";
-    } else if (runState === "idle") {
-      if (n === 1) {
-        complexityStepDetailEl.textContent =
-          "Projected for n=1 (pivot A[p]): 0 comparisons, 0 swaps, 0 step ops — O(1).";
-      } else {
-        complexityStepDetailEl.textContent = `Projected (pivot A[p]): ${evalStats.comparisons} comparisons, ${evalStats.swaps} swaps, ${evalStats.operations} step ops, depth ${evalStats.maxDepth}.`;
+    const showStepDetail = runState === "running" && Boolean(displayStats.lastStepText);
+    complexityStepDetailEl.classList.toggle("hidden", !showStepDetail);
+    complexityStepDetailEl.textContent = showStepDetail ? displayStats.lastStepText : "";
+  }
+
+  function buildPreviewTree(items, type) {
+    const arr = items.map((item) => ({ ...item }));
+    const n = arr.length;
+    if (n === 0) return null;
+
+    function simBuild(p, r, depth) {
+      const node = {
+        p,
+        r,
+        depth,
+        pivotVal: arr[p - 1].raw,
+        splitJ: null,
+        state: "preview",
+        itemsSnapshot: arr.slice(p - 1, r).map((it) => it.raw),
+        left: null,
+        right: null,
+      };
+      if (p >= r) return node;
+
+      const x = { ...arr[p - 1] };
+      let i = p - 1;
+      let j = r + 1;
+      while (true) {
+        while (true) {
+          j -= 1;
+          if (j <= p || compareItems(arr[j - 1], x, type) <= 0) break;
+        }
+        while (true) {
+          i += 1;
+          if (i >= r || compareItems(arr[i - 1], x, type) >= 0) break;
+        }
+        if (i < j) {
+          const tmp = arr[i - 1];
+          arr[i - 1] = arr[j - 1];
+          arr[j - 1] = tmp;
+        } else {
+          node.splitJ = j;
+          break;
+        }
       }
-    } else if (runState === "running") {
-      complexityStepDetailEl.textContent = displayStats.lastStepText
-        ? `Op #${displayStats.operations}: ${displayStats.lastStepText}`
-        : `Running Quick Sort on ${n} elements...`;
-    } else {
-      complexityStepDetailEl.textContent = `Completed: ${displayStats.operations} step ops (${displayStats.comparisons} comparisons, ${displayStats.swaps} swaps, ${displayStats.partitions} partitions, depth ${displayStats.maxDepth}).`;
+
+      node.left = simBuild(p, node.splitJ, depth + 1);
+      node.right = simBuild(node.splitJ + 1, r, depth + 1);
+      return node;
     }
+
+    return simBuild(1, n, 1);
+  }
+
+  function renderRecursionTree3D() {
+    if (!tree3DNodesEl || !tree3DLinesEl || !tree3DStageEl) return;
+
+    const activeItems = runState === "idle" ? originalItems : workingItems;
+    const n = activeItems.length;
+
+    tree3DNodesEl.innerHTML = "";
+    tree3DLinesEl.innerHTML = "";
+
+    if (tree3DSectionEl) {
+      tree3DSectionEl.classList.toggle("hidden", n === 0);
+    }
+
+    if (n === 0) {
+      tree3DLinesEl.style.width = "0px";
+      tree3DLinesEl.style.height = "0px";
+      tree3DNodesEl.style.width = "auto";
+      tree3DNodesEl.style.height = "auto";
+      tree3DNodesEl.style.transform = "";
+      tree3DStageEl.style.height = "0px";
+      return;
+    }
+
+    const root = runState === "idle" ? buildPreviewTree(originalItems, dataType) : liveTreeRoot;
+    if (!root) return;
+
+    const allNodes = [];
+    let leafSlot = 0;
+    let maxTreeDepth = 1;
+
+    function assignLayout(node) {
+      if (!node) return;
+      maxTreeDepth = Math.max(maxTreeDepth, node.depth);
+      if (!node.left && !node.right) {
+        node._col = leafSlot;
+        leafSlot += 1;
+      } else {
+        assignLayout(node.left);
+        assignLayout(node.right);
+        if (node.left && node.right) {
+          node._col = (node.left._col + node.right._col) / 2;
+        } else if (node.left) {
+          node._col = node.left._col;
+        } else {
+          node._col = node.right._col;
+        }
+      }
+      allNodes.push(node);
+    }
+
+    assignLayout(root);
+
+    const totalCols = Math.max(1, leafSlot);
+    const nodeW = 94;
+    const slotW = 108;
+    const rowH = 68;
+    const nodeH = 44;
+    const treeW = Math.max(220, totalCols * slotW);
+    const treeH = maxTreeDepth * rowH + 14;
+    const availW = (tree3DStageEl.clientWidth || 720) - 12;
+    const fitScale = Math.min(1, Math.max(0.48, availW / treeW));
+
+    const layoutTransform = `scale(${fitScale.toFixed(3)})`;
+    tree3DNodesEl.style.width = `${treeW}px`;
+    tree3DNodesEl.style.height = `${treeH}px`;
+    tree3DNodesEl.style.transformOrigin = "top center";
+    tree3DNodesEl.style.transform = layoutTransform;
+
+    tree3DLinesEl.setAttribute("viewBox", `0 0 ${treeW} ${treeH}`);
+    tree3DLinesEl.style.width = `${treeW}px`;
+    tree3DLinesEl.style.height = `${treeH}px`;
+    tree3DLinesEl.style.left = "50%";
+    tree3DLinesEl.style.transformOrigin = "top center";
+    tree3DLinesEl.style.transform = `translateX(-50%) ${layoutTransform}`;
+    tree3DStageEl.style.height = `${Math.max(90, Math.ceil(treeH * fitScale) + 12)}px`;
+
+    allNodes.forEach((node) => {
+      node._x = (node._col + 0.5) * slotW;
+      node._y = (node.depth - 1) * rowH + 6;
+    });
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    if (typeof document.createElementNS === "function") {
+      allNodes.forEach((node) => {
+        [node.left, node.right].forEach((child) => {
+          if (!child) return;
+          const x1 = node._x;
+          const y1 = node._y + nodeH;
+          const x2 = child._x;
+          const y2 = child._y;
+          const midY = (y1 + y2) / 2;
+
+          const path = document.createElementNS(svgNS, "path");
+          path.setAttribute("d", `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`);
+          path.setAttribute("fill", "none");
+          path.setAttribute(
+            "stroke",
+            child.state === "sorted"
+              ? "#2e7d32"
+              : child.state === "active"
+                ? "#cc0000"
+                : "#5a728a"
+          );
+          path.setAttribute("stroke-width", child.state === "active" ? "2.4" : "1.8");
+          if (child.state === "preview") {
+            path.setAttribute("stroke-dasharray", "4 3");
+          }
+          tree3DLinesEl.appendChild(path);
+        });
+      });
+    }
+
+    allNodes.forEach((node) => {
+      const card = document.createElement("div");
+      card.className = `tree-node-card state-${node.state || "preview"}`;
+      card.style.left = `${node._x}px`;
+      card.style.top = `${node._y}px`;
+      card.style.width = `${nodeW}px`;
+
+      const front = document.createElement("div");
+      front.className = "tree-node-front";
+
+      const head = document.createElement("div");
+      head.className = "tree-node-head";
+      const rangeSpan = document.createElement("span");
+      rangeSpan.textContent = node.p === node.r ? `A[${node.p}]` : `A[${node.p}..${node.r}]`;
+      const depthSpan = document.createElement("span");
+      depthSpan.textContent = `d${node.depth}`;
+      head.appendChild(rangeSpan);
+      head.appendChild(depthSpan);
+
+      const body = document.createElement("div");
+      body.className = "tree-node-body";
+      const vals = node.itemsSnapshot || [];
+      const previewVals = vals.length <= 3 ? vals.join(", ") : `${vals[0]}, ${vals[1]}…${vals[vals.length - 1]}`;
+      const valLine = document.createElement("div");
+      valLine.textContent = `[${previewVals}]`;
+      const metaLine = document.createElement("div");
+      metaLine.className = "tree-node-meta";
+      if (node.p === node.r) {
+        metaLine.textContent = node.state === "sorted" ? "Base · Sorted" : "Leaf";
+      } else if (node.splitJ !== null) {
+        metaLine.textContent = `x=${node.pivotVal} | j=${node.splitJ}`;
+      } else {
+        metaLine.textContent = `Pivot x=${node.pivotVal}`;
+      }
+      body.appendChild(valLine);
+      body.appendChild(metaLine);
+
+      front.appendChild(head);
+      front.appendChild(body);
+
+      const sideRight = document.createElement("div");
+      sideRight.className = "tree-node-side-right";
+      const sideBottom = document.createElement("div");
+      sideBottom.className = "tree-node-side-bottom";
+
+      card.appendChild(sideRight);
+      card.appendChild(sideBottom);
+      card.appendChild(front);
+      attachNode3DTouch(card, 22, 30);
+
+      tree3DNodesEl.appendChild(card);
+    });
   }
 
   function renderAll() {
     renderArrayGrid();
+    renderRecursionTree3D();
     renderPointerTable();
     renderPseudocode();
     renderInputArrayList();
@@ -672,22 +994,39 @@
     updateControls();
   }
 
-  // ==================== Swap Animation ====================
+  // ==================== 3D Arc Swap Animation ====================
+  function getLocalOffset(el, ancestor) {
+    let x = 0;
+    let y = 0;
+    let curr = el;
+    while (curr && curr !== ancestor) {
+      x += curr.offsetLeft || 0;
+      y += curr.offsetTop || 0;
+      curr = curr.offsetParent;
+    }
+    return {
+      x,
+      y,
+      width: el.offsetWidth || 68,
+      height: el.offsetHeight || 58,
+    };
+  }
+
   async function animateSwap(idx1, idx2, token) {
     if (idx1 === idx2) return;
 
-    const slot1 = arrayGridEl.querySelector(`.array-slot[data-index="${idx1}"] .cell-value`);
-    const slot2 = arrayGridEl.querySelector(`.array-slot[data-index="${idx2}"] .cell-value`);
+    const slot1 = arrayGridEl.querySelector(`.array-slot[data-index="${idx1}"] .cell-box`);
+    const slot2 = arrayGridEl.querySelector(`.array-slot[data-index="${idx2}"] .cell-box`);
 
-    if (!slot1 || !slot2) {
+    if (!slot1 || !slot2 || !array3DStageEl) {
       const temp = workingItems[idx1 - 1];
       workingItems[idx1 - 1] = workingItems[idx2 - 1];
       workingItems[idx2 - 1] = temp;
       return;
     }
 
-    const rect1 = slot1.getBoundingClientRect();
-    const rect2 = slot2.getBoundingClientRect();
+    const pos1 = getLocalOffset(slot1, array3DStageEl);
+    const pos2 = getLocalOffset(slot2, array3DStageEl);
 
     const text1 = workingItems[idx1 - 1].raw;
     const text2 = workingItems[idx2 - 1].raw;
@@ -695,38 +1034,53 @@
     swappingIndices = [idx1, idx2];
     renderArrayGrid();
 
-    const createGhost = (rect, label) => {
+    const createGhost = (pos, label) => {
       const ghost = document.createElement("div");
       ghost.className = "swap-ghost";
-      ghost.textContent = label;
-      ghost.style.left = `${rect.left}px`;
-      ghost.style.top = `${rect.top}px`;
-      ghost.style.width = `${rect.width}px`;
-      ghost.style.height = `${rect.height}px`;
+      ghost.style.left = `${pos.x}px`;
+      ghost.style.top = `${pos.y}px`;
+      ghost.style.width = `${pos.width}px`;
+      ghost.style.height = `${pos.height}px`;
+
+      const side = document.createElement("div");
+      side.className = "swap-ghost-side";
+      const bottom = document.createElement("div");
+      bottom.className = "swap-ghost-bottom";
+      const front = document.createElement("div");
+      front.className = "swap-ghost-front";
+      front.textContent = label;
+
+      ghost.appendChild(side);
+      ghost.appendChild(bottom);
+      ghost.appendChild(front);
       swapLayerEl.appendChild(ghost);
       return ghost;
     };
 
-    const ghost1 = createGhost(rect1, text1);
-    const ghost2 = createGhost(rect2, text2);
+    const ghost1 = createGhost(pos1, text1);
+    const ghost2 = createGhost(pos2, text2);
 
     const speedKey = getSelectedSpeed();
     const swapMs = SPEED_CONFIG[speedKey].swapMs;
+    const halfMs = Math.max(80, Math.round(swapMs * 0.5));
 
-    // Force layout before applying transitions
     void ghost1.offsetWidth;
 
-    ghost1.style.transition = `transform ${swapMs}ms ease-in-out`;
-    ghost2.style.transition = `transform ${swapMs}ms ease-in-out`;
+    const dx = pos2.x - pos1.x;
+    const dy = pos2.y - pos1.y;
 
-    const dx = rect2.left - rect1.left;
-    const dy = rect2.top - rect1.top;
-
-    ghost1.style.transform = `translate(${dx}px, ${dy}px)`;
-    ghost2.style.transform = `translate(${-dx}px, ${-dy}px)`;
+    ghost1.style.transition = `transform ${halfMs}ms ease-out`;
+    ghost2.style.transition = `transform ${halfMs}ms ease-out`;
+    ghost1.style.transform = `translate3d(${(dx * 0.5).toFixed(1)}px, ${(dy * 0.5 - 12).toFixed(1)}px, 46px) rotateY(14deg)`;
+    ghost2.style.transform = `translate3d(${(-dx * 0.5).toFixed(1)}px, ${(-dy * 0.5 + 10).toFixed(1)}px, 22px) rotateY(-14deg)`;
 
     try {
-      await sleep(swapMs, token);
+      await sleep(halfMs, token);
+      ghost1.style.transition = `transform ${halfMs}ms ease-in`;
+      ghost2.style.transition = `transform ${halfMs}ms ease-in`;
+      ghost1.style.transform = `translate3d(${dx}px, ${dy}px, 0px) rotateY(0deg)`;
+      ghost2.style.transform = `translate3d(${-dx}px, ${-dy}px, 0px) rotateY(0deg)`;
+      await sleep(halfMs, token);
     } finally {
       if (token === activeRunToken) {
         clearSwapGhosts();
@@ -756,6 +1110,7 @@
     runStats = createEmptyRunStats();
     runInputOrder = detectInputOrder(originalItems, dataType);
     runProjectedStats = simulateHoareQuicksortStats(originalItems, dataType);
+    liveTreeRoot = null;
   }
 
   // ==================== Hoare Partition & Quicksort ====================
@@ -909,19 +1264,67 @@
     }
   }
 
-  async function hoareQuicksort(p, r, token, finalizedSet, depth = 1) {
+  async function hoareQuicksort(p, r, token, finalizedSet, depth = 1, treeNode = null) {
     if (p > r) return;
     if (p === r) {
       finalizedSet.add(p);
       cellStates[p - 1] = "sorted";
+      if (treeNode) {
+        treeNode.state = "sorted";
+        treeNode.itemsSnapshot = [workingItems[p - 1].raw];
+      }
       renderArrayGrid();
+      renderRecursionTree3D();
       return;
     }
 
     runStats.maxDepth = Math.max(runStats.maxDepth, depth);
+    if (treeNode) {
+      treeNode.state = "active";
+      treeNode.pivotVal = workingItems[p - 1].raw;
+      treeNode.itemsSnapshot = workingItems.slice(p - 1, r).map((it) => it.raw);
+      renderRecursionTree3D();
+    }
+
     const splitJ = await hoarePartition(p, r, token, finalizedSet);
-    await hoareQuicksort(p, splitJ, token, finalizedSet, depth + 1);
-    await hoareQuicksort(splitJ + 1, r, token, finalizedSet, depth + 1);
+
+    if (treeNode) {
+      treeNode.splitJ = splitJ;
+      treeNode.state = "partitioned";
+      treeNode.itemsSnapshot = workingItems.slice(p - 1, r).map((it) => it.raw);
+      treeNode.left = {
+        p,
+        r: splitJ,
+        depth: depth + 1,
+        pivotVal: workingItems[p - 1].raw,
+        splitJ: null,
+        state: "preview",
+        itemsSnapshot: workingItems.slice(p - 1, splitJ).map((it) => it.raw),
+        left: null,
+        right: null,
+      };
+      treeNode.right = {
+        p: splitJ + 1,
+        r,
+        depth: depth + 1,
+        pivotVal: workingItems[splitJ].raw,
+        splitJ: null,
+        state: "preview",
+        itemsSnapshot: workingItems.slice(splitJ, r).map((it) => it.raw),
+        left: null,
+        right: null,
+      };
+      renderRecursionTree3D();
+    }
+
+    await hoareQuicksort(p, splitJ, token, finalizedSet, depth + 1, treeNode ? treeNode.left : null);
+    await hoareQuicksort(splitJ + 1, r, token, finalizedSet, depth + 1, treeNode ? treeNode.right : null);
+
+    if (treeNode) {
+      treeNode.state = "sorted";
+      treeNode.itemsSnapshot = workingItems.slice(p - 1, r).map((it) => it.raw);
+      renderRecursionTree3D();
+    }
   }
 
   async function runHoareSort(options = {}) {
@@ -952,14 +1355,25 @@
     }
 
     const token = activeRunToken;
+    const n = workingItems.length;
+    liveTreeRoot = {
+      p: 1,
+      r: n,
+      depth: 1,
+      pivotVal: workingItems[0].raw,
+      splitJ: null,
+      state: n === 1 ? "sorted" : "active",
+      itemsSnapshot: workingItems.map((it) => it.raw),
+      left: null,
+      right: null,
+    };
     runState = "running";
     renderAll();
 
-    const n = workingItems.length;
     const finalizedSet = new Set();
 
     try {
-      await hoareQuicksort(1, n, token, finalizedSet, 1);
+      await hoareQuicksort(1, n, token, finalizedSet, 1, liveTreeRoot);
 
       for (let idx = 0; idx < n; idx += 1) {
         cellStates[idx] = "sorted";
@@ -1131,6 +1545,7 @@
     runStats = createEmptyRunStats();
     runInputOrder = { key: "empty", label: "Empty" };
     runProjectedStats = createEmptyRunStats();
+    liveTreeRoot = null;
     inputKeyEl.value = "";
     inputKeyEl.classList.remove("is-invalid");
     inputKeyEl.removeAttribute("aria-invalid");
@@ -1220,8 +1635,110 @@
   window.addEventListener("resize", () => {
     if (workingItems.length > 0 && runState !== "running") {
       renderArrayGrid();
+      renderRecursionTree3D();
     }
   });
+
+  // ==================== 3D Viewport Orbit & Controls ====================
+  if (sceneViewportEl) {
+    sceneViewportEl.classList.toggle("is-auto-orbit", autoOrbitEnabled);
+
+    sceneViewportEl.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 && event.pointerType === "mouse") return;
+      isDraggingScene = true;
+      dragStartX = event.clientX;
+      dragStartY = event.clientY;
+      dragStartRx = sceneRx;
+      dragStartRy = sceneRy;
+      sceneViewportEl.classList.add("is-dragging");
+      if (typeof sceneViewportEl.setPointerCapture === "function") {
+        try {
+          sceneViewportEl.setPointerCapture(event.pointerId);
+        } catch (_) {
+          // Ignore if pointer capture is unsupported
+        }
+      }
+    });
+
+    sceneViewportEl.addEventListener("pointermove", (event) => {
+      if (!isDraggingScene) return;
+      const dx = event.clientX - dragStartX;
+      const dy = event.clientY - dragStartY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        if (autoOrbitEnabled) setAutoOrbit(false);
+        sceneRy = Math.max(-75, Math.min(75, dragStartRy + dx * 0.35));
+        sceneRx = Math.max(-55, Math.min(55, dragStartRx - dy * 0.35));
+        applyScene3DTransform(0, 0);
+      }
+    });
+
+    const stopDrag = () => {
+      if (!isDraggingScene) return;
+      isDraggingScene = false;
+      sceneViewportEl.classList.remove("is-dragging");
+    };
+
+    sceneViewportEl.addEventListener("pointerup", stopDrag);
+    sceneViewportEl.addEventListener("pointercancel", stopDrag);
+
+    sceneViewportEl.addEventListener(
+      "wheel",
+      (event) => {
+        event.preventDefault();
+        const delta = event.deltaY < 0 ? 0.08 : -0.08;
+        sceneZoom = Math.max(0.6, Math.min(1.45, sceneZoom + delta));
+        applyScene3DTransform(0, 0);
+      },
+      { passive: false }
+    );
+  }
+
+  if (btn3dOrbit) {
+    btn3dOrbit.addEventListener("click", () => {
+      setAutoOrbit(!autoOrbitEnabled);
+    });
+  }
+
+  if (btn3dIso) {
+    btn3dIso.addEventListener("click", () => {
+      sceneRx = -16;
+      sceneRy = 18;
+      applyScene3DTransform(0, 0);
+    });
+  }
+
+  if (btn3dFront) {
+    btn3dFront.addEventListener("click", () => {
+      setAutoOrbit(false);
+      sceneRx = 0;
+      sceneRy = 0;
+      applyScene3DTransform(0, 0);
+    });
+  }
+
+  if (btn3dZoomIn) {
+    btn3dZoomIn.addEventListener("click", () => {
+      sceneZoom = Math.min(1.45, sceneZoom + 0.1);
+      applyScene3DTransform(0, 0);
+    });
+  }
+
+  if (btn3dZoomOut) {
+    btn3dZoomOut.addEventListener("click", () => {
+      sceneZoom = Math.max(0.6, sceneZoom - 0.1);
+      applyScene3DTransform(0, 0);
+    });
+  }
+
+  if (btn3dReset) {
+    btn3dReset.addEventListener("click", () => {
+      sceneRx = DEFAULT_3D.rx;
+      sceneRy = DEFAULT_3D.ry;
+      sceneZoom = DEFAULT_3D.zoom;
+      setAutoOrbit(true);
+      applyScene3DTransform(0, 0);
+    });
+  }
 
   dataTypeRadios.forEach((radio) => {
     radio.addEventListener("change", () => {
@@ -1232,6 +1749,8 @@
   });
 
   // ==================== Initial Clean Empty Render ====================
+  applyScene3DTransform(0, 0);
+  startAutoOrbitLoop();
   setStatus("");
   renderAll();
 })();

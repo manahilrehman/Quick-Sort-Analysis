@@ -432,37 +432,129 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 10px;
+}
+
+/* ==================== 3D Toolbar & Interactive Stage ==================== */
+.scene-3d-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  background-color: #eef3c2;
+  border: 1px solid #999966;
+}
+
+.scene-3d-label {
+  font-size: 11.5px;
+  font-weight: bold;
+  color: #333322;
+}
+
+.scene-3d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.scene-btn {
+  background-color: #fcfce2;
+  border: 1px solid #555533;
+  color: #111111;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 3px 7px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.08s ease;
+}
+
+.scene-btn:hover {
+  background-color: #e6f4a2;
+}
+
+.scene-btn.is-active {
+  background-color: #056608;
+  border-color: #044a06;
+  color: #ffff66;
+}
+
+.scene-3d-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 360px;
+  perspective: 1150px;
+  perspective-origin: 50% 42%;
+  overflow: hidden;
+  border: 1px solid #b5b58a;
+  background:
+    radial-gradient(circle at 50% 30%, #fffff5 0%, #faf8d4 65%, #efecba 100%);
+  padding: 14px 12px 18px 12px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.scene-3d-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.scene-3d-world {
+  position: relative;
+  width: 100%;
+  min-height: 325px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  transform-style: preserve-3d;
+  transform: scale(var(--scene-zoom, 1)) rotateX(var(--scene-rx, -10deg)) rotateY(var(--scene-ry, 12deg));
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.scene-3d-viewport.is-dragging .scene-3d-world,
+.scene-3d-viewport.is-auto-orbit .scene-3d-world {
+  transition: none;
+}
+
+.array-3d-stage {
+  position: relative;
+  transform-style: preserve-3d;
 }
 
 .array-grid {
   display: grid;
-  grid-template-columns: repeat(var(--array-cols, 1), minmax(60px, 108px));
+  grid-template-columns: repeat(var(--array-cols, 1), minmax(60px, 104px));
   justify-content: center;
-  row-gap: 44px;
-  column-gap: 0;
-  padding-top: 40px;
+  row-gap: 48px;
+  column-gap: 10px;
+  padding-top: 42px;
   align-content: start;
+  transform-style: preserve-3d;
 }
 
 .array-slot {
   position: relative;
   display: flex;
   flex-direction: column;
+  transform-style: preserve-3d;
 }
 
-/* Pointer Pin Container above each array cell */
+/* Pointer Pin Container above each 3D array cell */
 .pointer-pins {
   position: absolute;
-  top: -38px;
+  top: -40px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateZ(14px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
   gap: 6px;
   height: 36px;
   pointer-events: none;
-  z-index: 3;
+  z-index: 5;
+  transform-style: preserve-3d;
 }
 
 .pin-arrow {
@@ -470,6 +562,12 @@ body {
   flex-direction: column;
   align-items: center;
   line-height: 1;
+  animation: pinFloat3D 1.6s ease-in-out infinite;
+}
+
+@keyframes pinFloat3D {
+  0%, 100% { transform: translateY(0px) translateZ(0px); }
+  50% { transform: translateY(-4px) translateZ(4px); }
 }
 
 .pin-head {
@@ -509,22 +607,101 @@ body {
   border-top: 7px solid #e60000;
 }
 
+/* ==================== True 3D Prism Array Nodes ==================== */
 .cell-box {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #222222;
-  margin-left: -1px;
-  background-color: #ffff33;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: translateZ(var(--node-tz, 0px)) rotateX(var(--node-rx, 0deg)) rotateY(var(--node-ry, 0deg)) scale(var(--node-scale, 1));
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
+  cursor: pointer;
+  --face-top-bg: #dada20;
+  --face-side-bg: #b8b800;
+  --face-bottom-bg: #9c9c00;
+  --face-back-bg: #a8a800;
 }
 
-.array-slot.is-row-start .cell-box {
-  margin-left: 0;
+.cell-box.is-single-node {
+  animation: singleNodeFloat3D 3.2s ease-in-out infinite;
+}
+
+@keyframes singleNodeFloat3D {
+  0%, 100% {
+    transform: translateZ(8px) rotateX(6deg) rotateY(-8deg);
+  }
+  50% {
+    transform: translateZ(20px) rotateX(-6deg) rotateY(10deg);
+  }
+}
+
+.cell-box.is-touched {
+  transition: transform 0.08s ease-out;
+  z-index: 8;
+}
+
+.cell-face-front {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid #222222;
+  background-color: #ffff33;
+  transform: translateZ(11px);
+  backface-visibility: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+.cell-face {
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid rgba(34, 34, 34, 0.65);
+}
+
+.cell-face-back {
+  inset: 0;
+  background-color: var(--face-back-bg);
+  transform: rotateY(180deg) translateZ(11px);
+}
+
+.cell-face-right {
+  top: 0;
+  left: calc(100% - 11px);
+  width: 22px;
+  height: 100%;
+  background-color: var(--face-side-bg);
+  transform: rotateY(90deg);
+}
+
+.cell-face-left {
+  top: 0;
+  left: -11px;
+  width: 22px;
+  height: 100%;
+  background-color: var(--face-side-bg);
+  transform: rotateY(-90deg);
+}
+
+.cell-face-top {
+  top: -11px;
+  left: 0;
+  width: 100%;
+  height: 22px;
+  background-color: var(--face-top-bg);
+  transform: rotateX(90deg);
+}
+
+.cell-face-bottom {
+  top: calc(100% - 11px);
+  left: 0;
+  width: 100%;
+  height: 22px;
+  background-color: var(--face-bottom-bg);
+  transform: rotateX(-90deg);
+  box-shadow: 0 10px 14px rgba(0, 0, 0, 0.18);
 }
 
 .cell-index {
   background-color: #caca00;
   color: #111111;
-  font-size: 14px;
+  font-size: 13.5px;
   text-align: center;
   padding: 4px 4px;
   border-bottom: 1px solid #222222;
@@ -535,10 +712,10 @@ body {
   background-color: #ffff33;
   color: #111111;
   font-size: 14px;
-  font-weight: normal;
+  font-weight: bold;
   text-align: center;
-  padding: 5px 4px;
-  min-height: 30px;
+  padding: 6px 4px;
+  min-height: 31px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -548,14 +725,33 @@ body {
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-/* Visual state highlights matching reference palette */
+/* Visual state highlights matching reference palette + 3D side colors */
+.cell-box.is-pivot {
+  --node-tz: 14px;
+  --face-top-bg: #f5ec42;
+  --face-side-bg: #ccb800;
+  --face-bottom-bg: #a39200;
+}
+
 .cell-box.is-pivot .cell-index {
-  background-color: #e2e200;
+  background-color: #e6d800;
   font-weight: bold;
+}
+
+.cell-box.is-left {
+  --face-top-bg: #88ff88;
+  --face-side-bg: #45cc45;
+  --face-bottom-bg: #2e9e2e;
 }
 
 .cell-box.is-left .cell-value {
   background-color: #66ff66;
+}
+
+.cell-box.is-right {
+  --face-top-bg: #ff66ff;
+  --face-side-bg: #cc00cc;
+  --face-bottom-bg: #990099;
 }
 
 .cell-box.is-right .cell-value {
@@ -564,6 +760,13 @@ body {
 }
 
 /* Final clean green sorted state */
+.cell-box.is-sorted {
+  --face-top-bg: #80f580;
+  --face-side-bg: #3b9c3e;
+  --face-bottom-bg: #2a782d;
+  --face-back-bg: #2e7d32;
+}
+
 .cell-box.is-sorted .cell-index {
   background-color: #4caf50;
   color: #ffffff;
@@ -574,6 +777,12 @@ body {
   background-color: #66ff66;
   color: #111111;
   font-weight: bold;
+}
+
+.cell-box.is-pending-subarray {
+  --face-top-bg: #eaeac4;
+  --face-side-bg: #cece9c;
+  --face-bottom-bg: #b4b484;
 }
 
 .cell-box.is-pending-subarray .cell-index {
@@ -602,36 +811,265 @@ body {
   background-color: #1eff1e;
 }
 
-.cell-box.is-swapping .cell-value {
-  background-color: #ffff33;
-  color: transparent;
+.cell-box.is-swapping .cell-face-front {
+  opacity: 0.18;
 }
 
-/* Floating swap animation layer */
+/* Floating 3D swap animation layer */
 .swap-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 10;
+  z-index: 15;
+  transform-style: preserve-3d;
 }
 
 .swap-ghost {
-  position: fixed;
+  position: absolute;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.swap-ghost-front {
+  width: 100%;
+  height: 100%;
   background-color: #1eff1e;
-  border: 1.5px solid #111111;
+  border: 2px solid #111111;
   color: #111111;
   font-size: 14px;
   font-weight: bold;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 2px 6px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
-  z-index: 20;
+  box-shadow: 0 12px 22px rgba(0, 0, 0, 0.34);
+  transform: translateZ(11px);
+}
+
+.swap-ghost-side {
+  position: absolute;
+  top: 0;
+  left: -11px;
+  width: 22px;
+  height: 100%;
+  background-color: #11b811;
+  border: 1px solid #111111;
+  transform: rotateY(-90deg);
+}
+
+.swap-ghost-bottom {
+  position: absolute;
+  top: calc(100% - 11px);
+  left: 0;
+  width: 100%;
+  height: 22px;
+  background-color: #0e940e;
+  border: 1px solid #111111;
+  transform: rotateX(-90deg);
+}
+
+/* ==================== 3D Recursion & Partition Tree ==================== */
+.tree-3d-section {
+  transform-style: preserve-3d;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(139, 30, 14, 0.28);
+}
+
+.tree-3d-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transform: translateZ(6px);
+}
+
+.tree-3d-title {
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: 14px;
+  font-weight: bold;
+  color: #8b1e0e;
+}
+
+.tree-3d-subtitle {
+  font-size: 11px;
+  font-weight: bold;
+  color: #2b5b84;
+  background-color: #e3f0fb;
+  border: 1px solid #7aa6cc;
+  padding: 1px 7px;
+}
+
+.tree-3d-stage {
+  position: relative;
+  width: 100%;
+  min-height: 150px;
+  transform-style: preserve-3d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tree-3d-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
   pointer-events: none;
+  overflow: visible;
+  transform: translateZ(2px);
+}
+
+.tree-3d-nodes {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.tree-empty-card {
+  padding: 14px 18px;
+  background-color: rgba(255, 255, 240, 0.9);
+  border: 1.5px dashed #8c9a5b;
+  color: #555533;
+  font-size: 12.5px;
+  font-weight: bold;
+  text-align: center;
+  transform: translateZ(10px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+}
+
+.tree-node-card {
+  position: absolute;
+  transform-style: preserve-3d;
+  transform: translate3d(-50%, 0, var(--node-tz, 8px)) rotateX(var(--node-rx, 0deg)) rotateY(var(--node-ry, 0deg)) scale(var(--node-scale, 1));
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+  --t-front-bg: #fffff0;
+  --t-header-bg: #e6f4a2;
+  --t-border: #555533;
+  --t-side-bg: #c9cc98;
+  --t-bottom-bg: #a8ac78;
+}
+
+.tree-node-card.is-touched {
+  transition: transform 0.08s ease-out;
+  z-index: 12;
+}
+
+.tree-node-card.state-preview {
+  --t-front-bg: #fffef2;
+  --t-header-bg: #e6f4a2;
+  --t-border: #7a8a48;
+  --t-side-bg: #cfd99c;
+  --t-bottom-bg: #aeb87a;
+}
+
+.tree-node-card.state-active {
+  --node-tz: 24px;
+  --t-front-bg: #fff3d6;
+  --t-header-bg: #e60000;
+  --t-border: #990000;
+  --t-side-bg: #cc4444;
+  --t-bottom-bg: #992222;
+}
+
+.tree-node-card.state-active .tree-node-head {
+  color: #ffffff;
+}
+
+.tree-node-card.state-partitioned {
+  --node-tz: 14px;
+  --t-front-bg: #eef7ff;
+  --t-header-bg: #2b5b84;
+  --t-border: #1e4260;
+  --t-side-bg: #4879a3;
+  --t-bottom-bg: #2c5578;
+}
+
+.tree-node-card.state-partitioned .tree-node-head {
+  color: #ffffff;
+}
+
+.tree-node-card.state-sorted {
+  --node-tz: 16px;
+  --t-front-bg: #e6ffe6;
+  --t-header-bg: #4caf50;
+  --t-border: #1b5e20;
+  --t-side-bg: #3e8e41;
+  --t-bottom-bg: #2b6e2e;
+}
+
+.tree-node-card.state-sorted .tree-node-head {
+  color: #ffffff;
+}
+
+.tree-node-front {
+  position: relative;
+  width: 100%;
+  background-color: var(--t-front-bg);
+  border: 1.5px solid var(--t-border);
+  transform: translateZ(7px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+}
+
+.tree-node-side-right {
+  position: absolute;
+  top: 0;
+  left: calc(100% - 7px);
+  width: 14px;
+  height: 100%;
+  background-color: var(--t-side-bg);
+  border: 1px solid var(--t-border);
+  transform: rotateY(90deg);
+  pointer-events: none;
+}
+
+.tree-node-side-bottom {
+  position: absolute;
+  top: calc(100% - 7px);
+  left: 0;
+  width: 100%;
+  height: 14px;
+  background-color: var(--t-bottom-bg);
+  border: 1px solid var(--t-border);
+  transform: rotateX(-90deg);
+  pointer-events: none;
+}
+
+.tree-node-head {
+  background-color: var(--t-header-bg);
+  color: #111111;
+  font-size: 10.5px;
+  font-weight: bold;
+  padding: 2px 5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--t-border);
+}
+
+.tree-node-body {
+  padding: 3px 5px;
+  font-size: 10.5px;
+  color: #111111;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.tree-node-meta {
+  font-size: 9.5px;
+  font-weight: bold;
+  color: #555533;
+  margin-top: 1px;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Bottom Pointer Table & Pivot Indicator */
@@ -640,7 +1078,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  margin-top: 28px;
+  margin-top: 4px;
   padding-bottom: 4px;
 }
 

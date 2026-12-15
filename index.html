@@ -86,23 +86,23 @@
     <main class="main-workspace">
       <!-- Left Visualization Canvas -->
       <section class="canvas-panel" aria-label="Array Visualization Canvas">
-        <!-- Dynamic Time Complexity Analysis Section -->
-        <section id="complexity-panel" class="complexity-panel" aria-label="Time Complexity Analysis">
+        <!-- Time Complexity Section -->
+        <section id="complexity-panel" class="complexity-panel" aria-label="Time Complexity">
           <div class="complexity-header">
             <div class="complexity-title-wrap">
-              <span class="complexity-title">Time Complexity Analysis</span>
-              <span id="complexity-pivot-tag" class="complexity-tag">Pivot: A[p] (First Element)</span>
-              <span id="complexity-case-tag" class="complexity-tag complexity-case-tag">Case: Empty</span>
+              <span class="complexity-title">Time Complexity</span>
+              <span id="complexity-pivot-tag" class="complexity-tag">Pivot: A[p]</span>
+              <span id="complexity-case-tag" class="complexity-tag complexity-case-tag">Input: Empty</span>
             </div>
             <div id="complexity-result-badge" class="complexity-result-badge is-idle">
-              <span class="result-label">Time Complexity:</span>
+              <span class="result-label">Complexity:</span>
               <span id="complexity-result-value" class="result-value">—</span>
             </div>
           </div>
 
           <div class="complexity-metrics-row">
             <div class="metric-card">
-              <span class="metric-label">Input Size (n)</span>
+              <span class="metric-label">n</span>
               <span id="metric-n" class="metric-value">0</span>
             </div>
             <div class="metric-card">
@@ -114,7 +114,7 @@
               <span id="metric-swaps" class="metric-value">0</span>
             </div>
             <div class="metric-card">
-              <span class="metric-label">Step Ops</span>
+              <span class="metric-label">Operations</span>
               <span id="metric-operations" class="metric-value">0</span>
             </div>
             <div class="metric-card">
@@ -122,27 +122,54 @@
               <span id="metric-partitions" class="metric-value">0</span>
             </div>
             <div class="metric-card">
-              <span class="metric-label">Max Depth</span>
+              <span class="metric-label">Depth</span>
               <span id="metric-depth" class="metric-value">0</span>
             </div>
           </div>
 
           <div class="complexity-footer-row">
-            <div class="theoretical-bounds" aria-label="Theoretical Big-O Complexity">
-              <span class="bounds-title">Theoretical Big-O:</span>
+            <div class="theoretical-bounds" aria-label="Big-O Bounds">
               <span id="bound-best" class="bound-pill">Best: <b>O(n log n)</b></span>
               <span id="bound-avg" class="bound-pill">Average: <b>O(n log n)</b></span>
               <span id="bound-worst" class="bound-pill">Worst: <b>O(n&sup2;)</b></span>
             </div>
-            <div id="complexity-step-detail" class="complexity-step-detail" aria-live="polite">
-              Enter keys and click START to trace step-by-step operations.
-            </div>
+            <div id="complexity-step-detail" class="complexity-step-detail hidden" aria-live="polite"></div>
           </div>
         </section>
 
         <div id="canvas-stage" class="canvas-stage">
-          <div id="array-grid" class="array-grid"></div>
-          <div id="swap-layer" class="swap-layer" aria-hidden="true"></div>
+          <!-- 3D View Controls -->
+          <div class="scene-3d-toolbar" aria-label="3D View Controls">
+            <span class="scene-3d-label">3D View</span>
+            <div class="scene-3d-actions">
+              <button id="btn-3d-orbit" type="button" class="scene-btn is-active" aria-pressed="true">Auto-Float</button>
+              <button id="btn-3d-iso" type="button" class="scene-btn">3D</button>
+              <button id="btn-3d-front" type="button" class="scene-btn">2D</button>
+              <button id="btn-3d-zoom-out" type="button" class="scene-btn" title="Zoom Out">-</button>
+              <button id="btn-3d-zoom-in" type="button" class="scene-btn" title="Zoom In">+</button>
+              <button id="btn-3d-reset" type="button" class="scene-btn">Reset</button>
+            </div>
+          </div>
+
+          <!-- Interactive 3D Viewport & World (Array Nodes + Recursion Tree) -->
+          <div id="scene-3d-viewport" class="scene-3d-viewport">
+            <div id="scene-3d-world" class="scene-3d-world">
+              <div id="array-3d-stage" class="array-3d-stage">
+                <div id="array-grid" class="array-grid"></div>
+                <div id="swap-layer" class="swap-layer" aria-hidden="true"></div>
+              </div>
+
+              <section id="tree-3d-section" class="tree-3d-section hidden" aria-label="Recursion Tree">
+                <div class="tree-3d-header">
+                  <span class="tree-3d-title">Recursion Tree</span>
+                </div>
+                <div id="tree-3d-stage" class="tree-3d-stage">
+                  <svg id="tree-3d-lines" class="tree-3d-lines" aria-hidden="true"></svg>
+                  <div id="tree-3d-nodes" class="tree-3d-nodes"></div>
+                </div>
+              </section>
+            </div>
+          </div>
 
           <!-- Pivot, Partition Summary & Pointer Badges -->
           <div id="pointer-status-wrap" class="pointer-status-wrap hidden">
